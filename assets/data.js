@@ -408,3 +408,47 @@ function elsAllDialogues() {
   ELS_DATA.forEach(u => out.push({ ...u.dialogue, unit: u.theme, unitId: u.id }));
   return out;
 }
+
+/* ------------------------------------------------------------
+ * 音标表：常见元音与辅音例词，配合浏览器 TTS 朗读例词。
+ * tip 为发音提示；如需替换为本地录音，可在条目上增加
+ * audio: "assets/audio/xxx.mp3"，speech.js 会优先播放本地音频，
+ * 本地文件缺失或加载失败时自动回退到浏览器语音合成。
+ * ------------------------------------------------------------ */
+const ELS_PHONETICS = [
+  { symbol: "/iː/", example: "eat", zh: "吃", tip: "长元音，嘴角向两侧拉开像微笑", audio: "" },
+  { symbol: "/ɪ/", example: "sit", zh: "坐", tip: "短元音，短促放松，口型偏小", audio: "" },
+  { symbol: "/e/", example: "bed", zh: "床", tip: "舌尖抵下齿，口型扁平", audio: "" },
+  { symbol: "/æ/", example: "cat", zh: "猫", tip: "嘴张大，嘴角向两边展开", audio: "" },
+  { symbol: "/ʌ/", example: "cup", zh: "杯子", tip: "短元音，嘴巴自然张开", audio: "" },
+  { symbol: "/ɜː/", example: "bird", zh: "鸟", tip: "长元音，嘴唇扁平，不圆唇", audio: "" },
+  { symbol: "/ə/", example: "about", zh: "关于", tip: "弱读音，轻而短", audio: "" },
+  { symbol: "/ɑː/", example: "car", zh: "汽车", tip: "长元音，口腔充分打开", audio: "" },
+  { symbol: "/ɒ/", example: "hot", zh: "热的", tip: "短元音，双唇收圆", audio: "" },
+  { symbol: "/ɔː/", example: "door", zh: "门", tip: "长元音，双唇突出收圆", audio: "" },
+  { symbol: "/ʊ/", example: "book", zh: "书", tip: "短元音，双唇收圆放松", audio: "" },
+  { symbol: "/uː/", example: "food", zh: "食物", tip: "长元音，双唇收圆向前突出", audio: "" },
+  { symbol: "/eɪ/", example: "day", zh: "白天", tip: "双元音，口型由开到合", audio: "" },
+  { symbol: "/aɪ/", example: "my", zh: "我的", tip: "双元音，从大开口滑向合拢", audio: "" },
+  { symbol: "/ɔɪ/", example: "boy", zh: "男孩", tip: "双元音，唇形由圆到扁", audio: "" },
+  { symbol: "/əʊ/", example: "go", zh: "去", tip: "双元音，双唇由半开到收圆", audio: "" },
+  { symbol: "/aʊ/", example: "now", zh: "现在", tip: "双元音，由大口滑向 /ʊ/", audio: "" },
+  { symbol: "/p/", example: "pen", zh: "钢笔", tip: "清辅音，送气，声带不振动", audio: "" },
+  { symbol: "/b/", example: "book", zh: "书", tip: "浊辅音，声带振动", audio: "" },
+  { symbol: "/t/", example: "tea", zh: "茶", tip: "清辅音，舌尖抵上齿龈", audio: "" },
+  { symbol: "/d/", example: "dog", zh: "狗", tip: "浊辅音，声带振动", audio: "" },
+  { symbol: "/k/", example: "kite", zh: "风筝", tip: "清辅音，舌后部抵软腭", audio: "" },
+  { symbol: "/g/", example: "go", zh: "去", tip: "浊辅音，声带振动", audio: "" },
+  { symbol: "/f/", example: "fish", zh: "鱼", tip: "上齿轻触下唇，气流摩擦送出", audio: "" },
+  { symbol: "/v/", example: "very", zh: "非常", tip: "浊辅音，上齿触下唇，声带振动", audio: "" },
+  { symbol: "/s/", example: "sun", zh: "太阳", tip: "清辅音，舌尖靠近上齿龈", audio: "" },
+  { symbol: "/z/", example: "zoo", zh: "动物园", tip: "浊辅音，声带振动", audio: "" },
+  { symbol: "/h/", example: "hat", zh: "帽子", tip: "气流从喉咙摩擦而出", audio: "" },
+  { symbol: "/r/", example: "red", zh: "红色", tip: "舌尖卷起，不碰上颚", audio: "" },
+  { symbol: "/l/", example: "leg", zh: "腿", tip: "舌尖抵上齿龈发声", audio: "" },
+  { symbol: "/m/", example: "map", zh: "地图", tip: "双唇闭合的鼻音", audio: "" },
+  { symbol: "/n/", example: "nose", zh: "鼻子", tip: "舌尖抵齿龈的鼻音", audio: "" },
+  { symbol: "/ŋ/", example: "sing", zh: "唱歌", tip: "舌后部抬起的鼻音", audio: "" },
+  { symbol: "/w/", example: "we", zh: "我们", tip: "双唇收圆后滑出", audio: "" },
+  { symbol: "/j/", example: "yes", zh: "是的", tip: "舌前部靠近硬腭滑出", audio: "" }
+];
