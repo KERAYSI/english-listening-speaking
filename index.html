@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>听说乐园 · 沪教版初中英语听说练习</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ============ 登录 / 注册 ============ -->
+    <section id="view-auth" class="auth-view">
+      <div class="auth-card">
+        <div class="auth-logo">🎧</div>
+        <h1>听说乐园</h1>
+        <p class="auth-sub">沪教版初中英语 · 听力与口语练习站</p>
+
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" type="button">登录</button>
+          <button id="tab-register" class="auth-tab" type="button">注册新账号</button>
+        </div>
+
+        <form id="auth-form" autocomplete="off">
+          <label class="field">
+            <span>用户名</span>
+            <input id="auth-username" type="text" placeholder="至少 3 个字符" maxlength="20" />
+          </label>
+          <label class="field">
+            <span>密码</span>
+            <input id="auth-password" type="password" placeholder="至少 4 个字符" maxlength="32" />
+          </label>
+          <p id="auth-message" class="auth-message"></p>
+          <button id="auth-submit" class="btn btn-primary" type="submit">登录</button>
+        </form>
+
+        <p class="auth-note">
+          纯前端免费练习：账号与记录仅保存在本机浏览器，不收集任何个人信息；<br />
+          建议使用 Chrome / Edge 浏览器以获得完整口语识别体验。
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 主界面 ============ -->
+    <div id="shell" class="hidden">
+      <header class="topbar">
+        <div class="brand"><span class="brand-logo">🎧</span><span>听说乐园</span></div>
+        <div class="topbar-right">
+          <div id="header-level" class="level-pill"></div>
+          <div class="xp-mini">
+            <span id="header-xp"></span>
+            <div class="xp-mini-bar"><div id="header-xp-fill"></div></div>
+          </div>
+          <button id="btn-logout" class="btn btn-ghost" type="button">退出登录</button>
+        </div>
+      </header>
+
+      <nav id="nav" class="nav">
+        <button class="nav-btn active" data-view="dashboard" type="button">🏠 首页</button>
+        <button class="nav-btn" data-view="listening" type="button">👂 听力闯关</button>
+        <button class="nav-btn" data-view="speaking" type="button">🎤 口语跟读</button>
+        <button class="nav-btn" data-view="errors" type="button">📕 错题本</button>
+        <button class="nav-btn" data-view="profile" type="button">👤 我的进度</button>
+      </nav>
+
+      <main class="main">
+        <section id="view-dashboard" class="view"></section>
+        <section id="view-listening" class="view hidden"></section>
+        <section id="view-speaking" class="view hidden"></section>
+        <section id="view-errors" class="view hidden"></section>
+        <section id="view-profile" class="view hidden"></section>
+      </main>
+
+      <footer class="footer">本网站全程免费 · 无付费接口 · 练习数据仅保存在本机浏览器</footer>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/auth.js"></script>
+  <script src="assets/speech.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
