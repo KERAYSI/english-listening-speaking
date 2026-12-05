@@ -46,6 +46,7 @@
       <header class="topbar">
         <div class="brand"><span class="brand-logo">🎧</span><span>听说乐园</span></div>
         <div class="topbar-right">
+          <span id="header-role" class="role-pill"></span>
           <div id="header-level" class="level-pill"></div>
           <div class="xp-mini">
             <span id="header-xp"></span>
@@ -59,16 +60,20 @@
         <button class="nav-btn active" data-view="dashboard" type="button">🏠 首页</button>
         <button class="nav-btn" data-view="listening" type="button">👂 听力闯关</button>
         <button class="nav-btn" data-view="speaking" type="button">🎤 口语跟读</button>
+        <button class="nav-btn" data-view="phonetics" type="button">🔤 音标跟读</button>
         <button class="nav-btn" data-view="errors" type="button">📕 错题本</button>
         <button class="nav-btn" data-view="profile" type="button">👤 我的进度</button>
+        <button class="nav-btn hidden" id="nav-admin" data-view="admin" type="button">🛠️ 管理后台</button>
       </nav>
 
       <main class="main">
         <section id="view-dashboard" class="view"></section>
         <section id="view-listening" class="view hidden"></section>
         <section id="view-speaking" class="view hidden"></section>
+        <section id="view-phonetics" class="view hidden"></section>
         <section id="view-errors" class="view hidden"></section>
         <section id="view-profile" class="view hidden"></section>
+        <section id="view-admin" class="view hidden"></section>
       </main>
 
       <footer class="footer">本网站全程免费 · 无付费接口 · 练习数据仅保存在本机浏览器</footer>
@@ -78,6 +83,7 @@
   <script src="assets/data.js"></script>
   <script src="assets/auth.js"></script>
   <script src="assets/speech.js"></script>
+  <script src="assets/admin.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
