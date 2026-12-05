@@ -1,5 +1,6 @@
 /* ============================================================
- * app.js — 听说乐园 主逻辑：首页 / 听力闯关 / 口语跟读 / 错题本 / 进度
+ * app.js — 听说乐园 主逻辑：首页 / 听力闯关 / 口语跟读 /
+ * 音标跟读 / 错题本 / 进度 / 管理后台
  * 纯原生 JavaScript，无框架、无外部网络依赖。
  * ============================================================ */
 
@@ -18,7 +19,7 @@ function shuffle(arr) {
 function formatTime(iso) {
   try {
     const d = new Date(iso);
-    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
   } catch (e) {
     return "";
   }
@@ -27,6 +28,10 @@ function formatTime(iso) {
 function zhDistractors(targetZh, allZh, n = 3) {
   const others = shuffle(allZh.filter((z) => z && z !== targetZh));
   return others.slice(0, n);
+}
+
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 /* ---------------- 登录 / 注册 ---------------- */
@@ -70,6 +75,7 @@ function enterApp() {
   $("view-auth").classList.add("hidden");
   $("shell").classList.remove("hidden");
   refreshHeader();
+  refreshNavRole();
   showView("dashboard");
 }
 
@@ -88,6 +94,13 @@ function refreshHeader() {
   $("header-xp").textContent = `${p.xp} XP`;
   const pct = next ? Math.min(100, Math.round(((p.xp - level.min) / (next.min - level.min)) * 100)) : 100;
   $("header-xp-fill").style.width = `${pct}%`;
+  const roleBadge = $("header-role");
+  if (roleBadge) roleBadge.textContent = elsAuth.isAdmin() ? "管理员" : "学生";
+}
+
+function refreshNavRole() {
+  const adminBtn = $("nav-admin");
+  if (adminBtn) adminBtn.classList.toggle("hidden", !elsAuth.isAdmin());
 }
 
 /* ---------------- 导航 ---------------- */
@@ -95,11 +108,14 @@ const viewRenderers = {
   dashboard: renderDashboard,
   listening: renderListeningSetup,
   speaking: renderSpeakingSetup,
+  phonetics: renderPhonetics,
   errors: renderErrors,
-  profile: renderProfile
+  profile: renderProfile,
+  admin: renderAdmin
 };
 
 function showView(name) {
+  if (name === "admin" && !elsAuth.isAdmin()) name = "dashboard";
   elsSpeech.stop();
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
   $(`view-${name}`).classList.remove("hidden");
@@ -129,12 +145,22 @@ function renderDashboard() {
   const modules = [
     { key: "listening", icon: "👂", title: "听力闯关", desc: "听单词、句子和短对话，选出正确意思，训练听觉反应。" },
     { key: "speaking", icon: "🎤", title: "口语跟读", desc: "听标准发音后跟读句子，系统逐词打分，标出没读准的词。" },
+    { key: "phonetics", icon: "🔤", title: "音标跟读", desc: "常见元音辅音例词跟读，配合发音要点，打牢基础发音。" },
     { key: "errors", icon: "📕", title: "错题本", desc: "听力选错、口语读错的内容自动收集，方便回头重练。" },
     { key: "profile", icon: "👤", title: "我的进度", desc: "查看经验值、等级、连续打卡和练习记录，见证自己的进步。" }
   ];
+  if (elsAuth.isAdmin()) {
+    modules.push({ key: "admin", icon: "🛠️", title: "管理后台", desc: "查看本机用户与练习统计，重置或删除本地账号，修改登录密码。" });
+  }
 
   $("view-dashboard").innerHTML = `
-    <h2 class="welcome">你好，<span class="name">${escapeHtml(username)}</span>！今天也来练一会儿听说吧 💪</h2>
+    <div class="hero-banner">
+      <div>
+        <h2 class="welcome">你好，<span class="name">${escapeHtml(username)}</span>！</h2>
+        <p class="hero-sub">今天也来练一会儿听说吧 💪</p>
+      </div>
+      <div class="hero-badge">沪教版初中英语 · 听说练习</div>
+    </div>
     <div class="stat-grid">
       ${stats.map(s => `<div class="stat-tile"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join("")}
     </div>
@@ -150,10 +176,6 @@ function renderDashboard() {
   document.querySelectorAll("[data-go]").forEach((card) => {
     card.addEventListener("click", () => showView(card.dataset.go));
   });
-}
-
-function escapeHtml(str) {
-  return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 /* ================= 听力闯关 ================= */
@@ -176,7 +198,7 @@ function renderListeningSetup() {
         </select>
         <button id="listen-start" class="btn btn-primary" type="button">开始闯关</button>
       </div>
-      <p class="muted">提示：点击“播放”按钮可反复听音频；识别与发音使用浏览器内置语音，不产生任何费用。</p>
+      <p class="muted">提示：点击“播放”按钮可反复听音频；发音使用浏览器内置语音，不产生任何费用。</p>
     </div>`;
 
   $("listen-theme").addEventListener("change", (e) => { listenState.theme = e.target.value; });
@@ -268,7 +290,7 @@ function renderListenQuestion() {
   if (item.kind === "dialogue") {
     $("play-dialogue").addEventListener("click", () => elsSpeech.speakSequence(item.data.lines, 1));
   } else {
-    $("play-audio").addEventListener("click", () => elsSpeech.speak(item.data.en, 1));
+    $("play-audio").addEventListener("click", () => elsSpeech.playItem(item.data, 1));
   }
 
   document.querySelectorAll(".option").forEach((btn) => {
@@ -345,7 +367,7 @@ function renderSpeakingSetup() {
   $("view-speaking").innerHTML = `
     <div class="card">
       <h2>🎤 口语跟读</h2>
-      <p class="muted" style="margin:8px 0 4px">先听发音，按住思路跟读：点击麦克风朗读目标句子，系统逐词比对并打分；没读准的词会标红。</p>
+      <p class="muted" style="margin:8px 0 4px">先听发音，再点击麦克风朗读目标句子，系统逐词比对并打分；没读准的词会标红。</p>
       <div class="setup-row">
         <label>练习内容</label>
         <select id="speak-mode">
@@ -430,8 +452,8 @@ function renderSpeakCard() {
       </div>
     </div>`;
 
-  $("play-slow").addEventListener("click", () => elsSpeech.speak(item.en, 0.75));
-  $("play-normal").addEventListener("click", () => elsSpeech.speak(item.en, 1));
+  $("play-slow").addEventListener("click", () => elsSpeech.playItem(item, 0.75));
+  $("play-normal").addEventListener("click", () => elsSpeech.playItem(item, 1));
   $("next-speak").addEventListener("click", () => { speakState.index += 1; renderSpeakCard(); });
   $("retry-btn").addEventListener("click", renderSpeakCard);
 
@@ -534,6 +556,32 @@ function renderSpeakEnd() {
   $("speak-home").addEventListener("click", () => showView("dashboard"));
 }
 
+/* ================= 音标跟读 ================= */
+function renderPhonetics() {
+  $("view-phonetics").innerHTML = `
+    <div class="card">
+      <h2>🔤 音标跟读</h2>
+      <p class="muted" style="margin:6px 0 4px">点击播放按钮听例词，跟读模仿发音；下方文字为发音要点。例词由浏览器语音合成本地朗读，不调用外部音频接口。</p>
+    </div>
+    <div class="phonetic-grid">
+      ${ELS_PHONETICS.map((p, i) => `
+        <div class="phonetic-card">
+          <div class="phonetic-symbol">${escapeHtml(p.symbol)}</div>
+          <div class="phonetic-example">${escapeHtml(p.example)}</div>
+          <div class="phonetic-zh">${escapeHtml(p.zh)}</div>
+          <p class="phonetic-tip muted">${escapeHtml(p.tip)}</p>
+          <button class="btn btn-light" data-phon="${i}" type="button">🔊 播放例词</button>
+        </div>`).join("")}
+    </div>`;
+
+  document.querySelectorAll("[data-phon]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const item = ELS_PHONETICS[Number(btn.dataset.phon)];
+      elsSpeech.playItem(item, 0.9);
+    });
+  });
+}
+
 /* ================= 错题本 ================= */
 function renderErrors() {
   const p = elsAuth.getProgress();
@@ -572,7 +620,7 @@ function renderErrors() {
   document.querySelectorAll("[data-replay]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const e = p.errors[Number(btn.dataset.replay)];
-      elsSpeech.speak(e.en, 0.9);
+      elsSpeech.playItem({ en: e.en, audio: "" }, 0.9);
     });
   });
   document.querySelectorAll("[data-del]").forEach((btn) => {
@@ -583,7 +631,6 @@ function renderErrors() {
   });
   $("clear-errors").addEventListener("click", () => {
     if (confirm("确定要清空全部错题记录吗？")) {
-      const cur = elsAuth.getProgress();
       elsAuth.updateProgress({ errors: [] });
       renderErrors();
     }
@@ -602,7 +649,7 @@ function renderProfile() {
   $("view-profile").innerHTML = `
     <div class="card">
       <h2>👤 我的进度</h2>
-      <p class="muted" style="margin:6px 0 16px">账号：${escapeHtml(user.username)} · 注册于 ${joinDate}</p>
+      <p class="muted" style="margin:6px 0 16px">账号：${escapeHtml(user.username)} · 角色：${user.role === "admin" ? "管理员" : "学生"} · 注册于 ${joinDate}</p>
       <div class="profile-grid">
         <div class="profile-item"><div class="label">当前等级</div><div class="value">${level.icon} ${level.name}</div></div>
         <div class="profile-item"><div class="label">经验值 XP</div><div class="value">${p.xp}${next ? ` / ${next.min} 升级` : "（已满级）"}</div></div>
@@ -634,6 +681,7 @@ function renderProfile() {
 /* ---------------- 启动 ---------------- */
 boot();
 function boot() {
+  elsAuth.ensureAdmin();
   if (elsAuth.currentUsername() && elsAuth.getUser(elsAuth.currentUsername())) enterApp();
   else showAuth();
 }
