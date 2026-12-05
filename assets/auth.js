@@ -1,11 +1,18 @@
 /* ============================================================
- * auth.js — 本地登录 / 注册系统（纯前端，无后端、无付费接口）
- * 注意：账号与练习记录仅保存在当前浏览器 localStorage 中，
- * 密码仅做简单编码，属于演示级登录，不能用于生产环境安全认证。
+ * auth.js — 本地登录 / 注册 / 管理员系统（纯前端，无后端）
+ *
+ * 重要安全说明：
+ * 本站为静态演示站点，账号、密码与练习记录只保存在当前浏览器
+ * localStorage 中；密码仅做 Base64 简单编码，不是加密哈希。
+ * 管理员账号同样保存在本机，前端代码对所有访问者可见，因此
+ * 本“管理后台”只能管理本机已注册的演示用户，不能作为生产环境
+ * 的安全权限系统使用。
  * ============================================================ */
 
-const ELS_USERS_KEY = "els_users_v1";
-const ELS_SESSION_KEY = "els_session_v1";
+const ELS_USERS_KEY = "els_users_v2";
+const ELS_SESSION_KEY = "els_session_v2";
+const ELS_ADMIN_USER = "admin";
+const ELS_ADMIN_DEFAULT_PWD = "admin123";
 
 function elsToday() {
   const d = new Date();
@@ -44,6 +51,23 @@ function elsDefaultProgress() {
 }
 
 const elsAuth = {
+  ELS_ADMIN_USER,
+
+  /* 首次启动时确保内置管理员账号存在（仅本机） */
+  ensureAdmin() {
+    const users = elsReadUsers();
+    if (!users[ELS_ADMIN_USER]) {
+      users[ELS_ADMIN_USER] = {
+        username: ELS_ADMIN_USER,
+        pwd: elsEncodePwd(ELS_ADMIN_DEFAULT_PWD),
+        role: "admin",
+        createdAt: new Date().toISOString(),
+        progress: elsDefaultProgress()
+      };
+      elsWriteUsers(users);
+    }
+  },
+
   currentUsername() {
     return localStorage.getItem(ELS_SESSION_KEY) || null;
   },
@@ -52,15 +76,28 @@ const elsAuth = {
     return elsReadUsers()[username] || null;
   },
 
+  currentRole() {
+    const u = this.getUser(this.currentUsername());
+    return u ? u.role : null;
+  },
+
+  isAdmin() {
+    return this.currentRole() === "admin";
+  },
+
   register(username, password) {
     username = (username || "").trim();
     if (username.length < 3) return { ok: false, msg: "用户名至少 3 个字符" };
+    if (username.length > 20) return { ok: false, msg: "用户名最多 20 个字符" };
     if (password.length < 4) return { ok: false, msg: "密码至少 4 个字符" };
+    if (password.length > 32) return { ok: false, msg: "密码最多 32 个字符" };
     const users = elsReadUsers();
     if (users[username]) return { ok: false, msg: "这个用户名已经被注册啦" };
+    if (username === ELS_ADMIN_USER) return { ok: false, msg: "该用户名已被系统占用" };
     users[username] = {
       username,
       pwd: elsEncodePwd(password),
+      role: "student",
       createdAt: new Date().toISOString(),
       progress: elsDefaultProgress()
     };
@@ -79,7 +116,7 @@ const elsAuth = {
     this.touchStreak(user);
     users[username] = user;
     elsWriteUsers(users);
-    return { ok: true, msg: "登录成功！" };
+    return { ok: true, msg: "登录成功！", role: user.role };
   },
 
   logout() {
@@ -138,6 +175,61 @@ const elsAuth = {
     users[username].progress.lastDate = elsToday();
     users[username].progress.streak = 1;
     elsWriteUsers(users);
+  },
+
+  /* ---------- 管理员功能（本机演示级） ---------- */
+
+  /* 返回所有本机用户（不含密码字段），供管理面板展示 */
+  listUsers() {
+    const users = elsReadUsers();
+    return Object.values(users)
+      .map(u => ({
+        username: u.username,
+        role: u.role,
+        createdAt: u.createdAt,
+        progress: u.progress
+      }))
+      .sort((a, b) => a.username.localeCompare(b.username, "zh-CN"));
+  },
+
+  adminDeleteUser(name) {
+    if (!this.isAdmin()) return { ok: false, msg: "无管理员权限" };
+    if (name === this.currentUsername()) return { ok: false, msg: "不能删除当前正在登录的管理员账号" };
+    const users = elsReadUsers();
+    const target = users[name];
+    if (!target) return { ok: false, msg: "用户不存在" };
+    if (target.role === "admin") return { ok: false, msg: "不允许删除其他管理员账号" };
+    delete users[name];
+    elsWriteUsers(users);
+    return { ok: true, msg: `已删除本机用户 ${name}` };
+  },
+
+  adminResetUser(name) {
+    if (!this.isAdmin()) return { ok: false, msg: "无管理员权限" };
+    const users = elsReadUsers();
+    const target = users[name];
+    if (!target) return { ok: false, msg: "用户不存在" };
+    target.progress = elsDefaultProgress();
+    target.progress.lastDate = elsToday();
+    target.progress.streak = 1;
+    users[name] = target;
+    elsWriteUsers(users);
+    return { ok: true, msg: `已重置 ${name} 的练习记录` };
+  },
+
+  changePassword(oldPwd, newPwd) {
+    const uname = this.currentUsername();
+    if (!uname) return { ok: false, msg: "当前未登录" };
+    const users = elsReadUsers();
+    const u = users[uname];
+    if (!u) return { ok: false, msg: "账号状态异常，请重新登录" };
+    if (u.pwd !== elsEncodePwd(oldPwd)) return { ok: false, msg: "原密码不正确" };
+    if (!newPwd || newPwd.length < 4) return { ok: false, msg: "新密码至少 4 个字符" };
+    if (newPwd.length > 32) return { ok: false, msg: "新密码最多 32 个字符" };
+    u.pwd = elsEncodePwd(newPwd);
+    users[uname] = u;
+    elsWriteUsers(users);
+    return { ok: true, msg: "密码已更新，下次登录请使用新密码" };
   }
 };
 

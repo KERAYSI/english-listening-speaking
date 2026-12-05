@@ -1,12 +1,15 @@
 /* ============================================================
  * speech.js — 浏览器内置语音能力封装
- * 听力播放：SpeechSynthesis（浏览器本地合成，不调用付费 TTS）
+ * 听力播放：优先播放条目自带的本地录音（item.audio，相对路径）；
+ *           本地音频缺失 / 加载失败时回退到浏览器 SpeechSynthesis。
  * 口语识别：Web Speech API SpeechRecognition（Chrome / Edge 支持较好；
  *           不支持的浏览器会自动降级为手动自评模式）
+ * 本站不调用任何付费 TTS / ASR 接口。
  * ============================================================ */
 
 const elsSpeech = {
   ttsSupported: typeof window.speechSynthesis !== "undefined",
+  _audio: null,
 
   _pickVoice() {
     if (!this.ttsSupported) return null;
@@ -40,8 +43,37 @@ const elsSpeech = {
     return true;
   },
 
+  /* 条目级播放：有本地录音先放录音，否则 TTS 朗读英文文本 */
+  playItem(item, rate = 1, onend) {
+    if (item && item.audio) {
+      this._playLocal(item.audio, item.en || "", rate, onend);
+      return true;
+    }
+    return this.speak(item ? item.en : "", rate, onend);
+  },
+
+  _playLocal(src, fallbackText, rate, onend) {
+    this.stop();
+    const a = new Audio(src);
+    this._audio = a;
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        if (typeof onend === "function") onend();
+      }
+    };
+    a.onended = finish;
+    a.onerror = () => { this.speak(fallbackText, rate, finish); };
+    a.play().catch(() => { this.speak(fallbackText, rate, finish); });
+  },
+
   stop() {
     if (this.ttsSupported) window.speechSynthesis.cancel();
+    if (this._audio) {
+      try { this._audio.pause(); } catch (e) { /* ignore */ }
+      this._audio = null;
+    }
   },
 
   /* 依次播放对话多行 */
